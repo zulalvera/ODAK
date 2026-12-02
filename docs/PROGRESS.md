@@ -14,7 +14,8 @@ Yapıldı (brief'teki A–G'nin hepsi):
 - Bilgisayarda telefon boyutunda uçtan uca test edildi (sahte saatle 5 dk, araştırma, kontrol, kesinti, blok sonu, akşam), konsol hatası yok
 
 Bekleyen:
-- [ ] GitHub hesabı + `odak` reposu (Zülal), sonra push + Settings → Pages → Source: GitHub Actions
+- [x] Kod github.com/zulalvera/ODAK reposuna gönderildi (2026-12-02)
+- [x] Yayında: https://zulalvera.github.io/ODAK/ (repo public, Pages = GitHub Actions; her push otomatik yayınlar)
 - [ ] Telefonda (Android, Chrome) kurulum ve kabul kriterleri testi
 - [ ] Gerçek kullanımdan sonra düzeltmeler
 
