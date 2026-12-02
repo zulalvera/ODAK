@@ -1,115 +1,142 @@
 # Odak
 
-Günde 2-3 odak bloğunu gerçekten başlatıp bitirmek için kişisel uygulama. Telefona "uygulama gibi" kurulur, internetsiz çalışır, veriler sadece telefonda durur.
+Günde 2-3 odak bloğunu gerçekten başlatıp bitirmek için uygulama. Telefonda ve bilgisayarda çalışır; bilgisayarda normal bir web sitesi gibi açılır, istenirse uygulama olarak da kurulur.
+
+**Adres:** https://zulalvera.github.io/ODAK/
+
+- `#/` tanıtım sayfası
+- `#/giris` giriş / hesap aç
+- `#/app/bugun` uygulama (Bugün · Planla · Vision · Geçmiş · Ayarlar)
+
+İki kullanım şekli var:
+- **Hesapsız:** her şey sadece o cihazda (tarayıcının içinde) durur.
+- **Hesaplı (Supabase):** veriler hesapta saklanır, telefon ve bilgisayar aynı verileri görür. Hesapsız kayıtlar, hesap açınca hesaba taşınır.
 
 ---
 
-## Telefona kurulum (Android)
+## Kurulum: telefon ve bilgisayar
 
-Uygulama yayına alındıktan sonra:
+**Android (Chrome):** adresi aç → ⋮ → **Uygulamayı yükle**.
 
-1. Telefonda **Chrome** ile şu adresi aç: `https://KULLANICI-ADIN.github.io/odak/`
-2. Sağ üstteki **⋮** menüsüne dokun → **Uygulamayı yükle** (bazı telefonlarda **Ana ekrana ekle**).
-3. Ana ekranda **Odak** ikonu çıkar. Bundan sonra hep oradan aç.
-4. İlk "Başla"da bildirim izni sorulur → **İzin ver**.
-5. Bir kez internetle açtıktan sonra internetsiz de çalışır.
+**Bilgisayar:** Adresi tarayıcıda açman yeterli, normal site gibi çalışır. Ayrı pencerede uygulama gibi açılsın istersen:
+- Chrome: adres çubuğundaki yükle simgesi → **Yükle**, ya da ⋮ → **Yayınla, kaydet ve paylaş** → **Sayfayı uygulama olarak yükle**.
+- Edge: ⋮ → **Uygulamalar** → **Bu siteyi uygulama olarak yükle**.
 
-> Önemli: Verilerin telefondaki bu uygulamanın içinde durur. Chrome'da "site verilerini temizle" dersen ya da uygulamayı kaldırırsan kayıtlar silinir.
+**iPhone (Safari):** Paylaş → **Ana Ekrana Ekle**. iPhone'da titreşim yok; ses ve ekran uyarısı var.
 
 ---
 
-## Yayına alma (GitHub Pages, ücretsiz) — ilk kez
+## Hesap sistemi kurulumu (Supabase) — bir kez
 
-Kod bilmen gerekmiyor. Bir kere yapılır.
+Hesap sistemi kurulana kadar uygulama hesapsız modda çalışır.
 
-1. **GitHub hesabı aç:** https://github.com/signup (varsa geç).
-2. **Boş bir depo (repository) oluştur:** https://github.com/new
-   - Repository name: `odak`
-   - **Public** seç (ücretsiz Pages için gerekli; herkese açık olan sadece kod, senin verilerin değil).
-   - Başka hiçbir kutuyu işaretleme → **Create repository**.
-3. **Kodu gönder:** Claude'a "Odak'ı GitHub'a gönder, kullanıcı adım: ___" de. Claude şu komutları çalıştırır, ilk seferde tarayıcıda GitHub girişi açılır, onaylarsın:
+1. **Hesap aç:** https://supabase.com → **Start your project** → GitHub ile giriş yapabilirsin.
+2. **Proje oluştur:** **New project**
+   - Name: `odak`
+   - Database password: **Generate a password** (bir yere kaydet, uygulama için gerekmiyor)
+   - Region: **Central EU (Frankfurt)**
+   - **Create new project** → 1-2 dk bekle.
+3. **Veritabanını kur:** Sol menü **SQL Editor** → **New query** → bu depodaki [`supabase/schema.sql`](supabase/schema.sql) dosyasının tamamını yapıştır → **Run**. "Success" yazmalı.
+4. **Adresleri ayarla:** **Authentication → URL Configuration**
+   - Site URL: `https://zulalvera.github.io/ODAK/`
+   - Redirect URLs → **Add URL**: `https://zulalvera.github.io/ODAK/` ve `http://localhost:5173/odak/`
+5. **Anahtarları al:** **Project Settings → API Keys** (ya da sol üstte **Connect**)
+   - **Project URL** (`https://xxxx.supabase.co`)
+   - **Publishable key** (`sb_publishable_...`). **Secret key'i asla paylaşma.**
+6. Bu ikisini Claude'a gönder. Claude bunları `.env.production` dosyasına yazar ve yayınlar:
    ```
-   git remote add origin https://github.com/KULLANICI-ADIN/odak.git
-   git push -u origin main
+   VITE_SUPABASE_URL=https://xxxx.supabase.co
+   VITE_SUPABASE_KEY=sb_publishable_xxxx
    ```
-4. **Pages'i aç:** GitHub'da depoda **Settings → Pages → Build and deployment → Source: GitHub Actions** seç.
-5. **Actions** sekmesinde "Yayınla" işi yeşil tik olunca (1-2 dk) adres hazır:
-   `https://KULLANICI-ADIN.github.io/odak/`
+   Publishable key herkese açık olabilir; verileri "satır düzeyi güvenlik" (RLS) korur: herkes sadece kendi verisini görür.
 
-### Güncelleme
+### Başkaları kullanmadan önce: e-posta servisi (zorunlu)
 
-Kodda değişiklik olunca sadece `git push` yeterli. Site 1-2 dakikada güncellenir, telefondaki uygulama bir sonraki açılışta yeni sürümü kendisi alır (gerekirse uygulamayı kapatıp iki kez aç).
+Supabase'in hazır e-posta servisi **sadece proje sahibine** (sana) mail gönderir. Başkalarının kayıt onayı ve şifre sıfırlama maili alabilmesi için ücretsiz bir mail servisi bağlanmalı:
 
-Depo adını `odak` dışında bir şey yaparsan da çalışır, adres o adla değişir.
+1. https://resend.com hesabı aç (ücretsiz katman yeterli). Kendi alan adın varsa onu doğrula; yoksa önce bir alan adı gerekir.
+2. Resend'de **API Keys → Create API key**.
+3. Supabase → **Authentication → Emails → SMTP Settings → Enable custom SMTP**:
+   - Host `smtp.resend.com` · Port `465` · Username `resend` · Password: Resend API anahtarı
+   - Sender email: alan adındaki bir adres (ör. `merhaba@alanadin.com`), Sender name: `Odak`
+4. İstersen **Authentication → Emails → Templates** bölümünde mail metinlerini Türkçeleştir.
+
+Alan adı yoksa geçici çözüm: **Authentication → Sign In / Providers → Email → Confirm email** kapatılırsa kayıt maili gerekmez (şifre sıfırlama yine mail ister).
+
+### Google ile giriş (isteğe bağlı)
+
+Google Cloud'da OAuth istemcisi açmak gerekir (Supabase rehberi: Authentication → Providers → Google). Açılınca `.env.production` dosyasına `VITE_GOOGLE_LOGIN=1` eklenir.
+
+### Bilmen gerekenler (ücretsiz plan)
+
+- Ücretsiz projede 500 MB veritabanı, 1 GB dosya depolama, 50.000 aylık aktif kullanıcı var.
+- **Bir hafta hiç kullanılmayan ücretsiz proje duraklatılır** (önce mail gelir). Panelden tek tıkla geri açılır. Her gün kullanılınca sorun olmaz.
 
 ---
 
-## Bilgisayarda deneme
+## Yayın (GitHub Pages)
+
+Kod `main` dalına gönderilince GitHub Actions ("Yayınla") uygulamayı derleyip yayınlar (1-2 dk). Telefondaki uygulama bir sonraki açılışta yeni sürümü kendisi alır (gerekirse kapatıp iki kez aç).
+
+## Bilgisayarda geliştirme
 
 ```
 cd C:\Users\zulal\Odak
 npm install      # sadece ilk sefer
-npm run dev
+npm run dev      # http://localhost:5173/odak/
 ```
-Terminalde çıkan `http://localhost:5173/odak/` adresini aç. Aynı Wi-Fi'daki telefondan `Network:` satırındaki adresle de açılabilir (ama "uygulama olarak yükle" ve bildirimler için https gerekir, yani yayındaki adres).
 
 ---
 
 ## Nasıl çalışır
 
-- **Bugün:** O anki ya da sıradaki blok büyük görünür. Saati gelince **Başla**. Bitti tanımı yazılmamışsa önce onu ister.
-- **İlk 5 dakika:** "Sadece dosyayı aç ve 5 dakika çalış." 5 dk sonra "Devam mı?" sorar. Bu 5 dakika odak süresine sayılır.
-- **Odak sayacı:** Blok süresi kadar geri sayar, ekran açık kalır. **Dağıldım** → sebep seç, sayaç durur → **Geri döndüm**.
-- **Font / referans arıyorum:** En fazla 15 dakika. Dolunca "Seç ve geç." ekranı.
-- **Kontrol:** 20-35 dakikada bir rastgele "Şu an çalışıyor musun?" (ses + titreşim + tam ekran). Aralık Ayarlar'dan değişir.
-- **Blok sonu:** "Bitti tanımına ulaştın mı?" Evet / Kısmen / Hayır. Kısmen ve Hayır'da tek satır "ne eksik kaldı?"
-- **Sabah:** "Kalktım" uyanma saatini kaydeder (sonradan düzeltilebilir) + günün 1 numaralı işi.
-- **Akşam:** "Günü kapat" → bugün ne bitti, yarının tek önceliği, yatış hedefi → "Ekranı kapat." Yarının önceliği ertesi sabah 1 numaralı iş olarak gelir.
-- **Geçmiş:** Haftalık özet, öncelik sırası ile gerçek süre karşılaştırması, kalkıştan ilk işe geçen süre, kesinti sebepleri, gün gün detay.
+- **Bugün:** O anki ya da sıradaki blok büyük. **Başla** → bitti tanımı yoksa önce onu ister → **İlk 5 dakika** → "Devam mı?" → odak sayacı (ekran açık kalır). **Dağıldım** (5 sebep) / **Geri döndüm**. **Araştırma** en fazla 15 dk, sonra "Seç ve geç." 20-35 dk'da bir **"Şu an çalışıyor musun?"** Blok sonunda Evet / Kısmen / Hayır + eksik notu. Sağda **bugünün verimi**.
+- **Sabah / akşam:** "Kalktım" + 1 numaralı iş. "Günü kapat" → bitenler, yarının tek önceliği, yatış hedefi → "Ekranı kapat."
+- **Planla:** **Gün** (herhangi bir günün blokları, varsayılan plan / önceki günü kopyala), **Hafta** (7 gün + en fazla 3 haftalık hedef, boş günleri varsayılan planla doldur), **Ay** (takvim: koyulaştıkça çok odak + en fazla 3 aylık hedef).
+- **Vision board:** Görsel + başlık + not. Bir projeye bağlanan kartta "bu ay o projeye verilen odak" görünür.
+- **Geçmiş:** Haftalık özet, **günlük verim** (planlanan blok süresi ile gerçek odak, gün gün), öncelik sırası ile gerçek süre, kalkış → ilk iş, kesinti sebepleri, gün detayı.
+- **Ayarlar:** Hesap ve eşitleme durumu, **projeler** (isim, öncelik sırası, en fazla 4 + "Diğer"), tema, yatış hedefi, kontrol aralığı, ses/titreşim/bildirim, varsayılan plan, **hesabı ve verileri sil**.
 
----
-
-## Bildirimler hakkında (açık konuşalım)
+## Bildirimler
 
 | Durum | Ne olur |
 |---|---|
-| Uygulama açık, ekran açık (blok sırasında ekran zaten açık tutulur) | Ses + titreşim + tam ekran uyarı **garantili** |
-| Uygulama açık ama başka uygulamaya geçtin | Bildirim + titreşim gelir ama Chrome arka plandaki sayfayı yavaşlatabildiği için **gecikebilir** |
-| Uygulama kapalı / ekran kilitli | Web uygulaması kendi kendine **çalamaz**. Sunucusuz zamanlanmış bildirim web'de yok. |
+| Uygulama açık (blok sırasında ekran açık tutulur) | Ses + titreşim (Android) + tam ekran uyarı garantili |
+| Uygulama açık ama başka uygulamadasın | Bildirim gelir ama gecikebilir |
+| Uygulama kapalı / ekran kilitli | Web uygulaması çalamaz. **Alarmlar** düğmesindeki saatleri telefonun Saat uygulamasına kur. |
 
-Seçenekler:
-- **(a) Şimdilik:** Bugün ekranındaki **Alarmlar** düğmesi, blok başlangıç saatlerini listeler. Telefonun Saat uygulamasında bunları bir kez "her gün" alarmı olarak kur.
-- **(b) İleride:** Uygulamayı Capacitor ile gerçek Android uygulamasına çevirip yerel bildirim (uygulama kapalıyken de çalan) eklemek. Kod büyük ölçüde aynı kalır. MVP sonrası istersen yapılır.
+Blok bir cihazda başladıysa uyarılar sadece o cihazda çalar. Diğer cihazda "Bu cihazda devam et" ile devralınır.
 
 ---
 
 ## Teknik kararlar
 
-- **Vite + React** (sade HTML/JS yerine): ekran ve durum sayısı (sayaç, kesinti, kontrol, değerlendirme, geçmiş) sade JS'de dağınıklaşırdı. Bağımlılık az: React, Vite, PWA eklentisi, iki font. Tailwind yok, CSS elle yazıldı.
-- **PWA:** `vite-plugin-pwa` manifest + service worker üretir. Tüm dosyalar önbelleğe alınır, internetsiz açılır.
-- **Veri:** `localStorage` (anahtar `odak.v1`). Veri küçük, senkron ve basit. Tarayıcıdan "kalıcı depolama" istenir.
-- **Fontlar:** Fraunces (yumuşak serif, başlıklar ve sayaç) + Instrument Sans (arayüz). Pakete gömülü, internetsiz çalışır.
-- **Görsel dil:** Sıcak kâğıt zemin + bulanık ışık lekeleri üzerinde "liquid glass" butonlar ve kartlar (buzlu cam, üst parlama, dokunulan yerde ışık, basınca yaylanma). 21st.dev'deki liquid glass butonlardan ilham alındı; kaynak kodları API anahtarı istediği için kopyalanmadı, aynı etki CSS ile yazıldı.
-- **Proje renkleri** renk körlüğü testinden geçti (açık ve koyu tema ayrı ayrı). "Diğer" bilerek gri.
+- **Vite + React**, Tailwind yok, CSS elle (liquid glass). Fontlar: Fraunces + Instrument Sans, pakete gömülü.
+- **PWA:** `vite-plugin-pwa`; internetsiz açılır.
+- **Veri:** Her cihazda `localStorage` kopyası (internetsiz çalışma). Hesaplıysa Supabase `docs` tablosuyla eşitlenir: profil, her gün, her plan, her vision kartı ayrı satır; çakışmada **son değiştirilen kazanır**. Eşitleme: değişiklikten ~1 sn sonra gönderim; uygulamaya dönüşte ve 45 sn'de bir çekme.
+- **Görseller:** 1400 px'e küçültülüp JPEG. Hesapsız: cihazda (IndexedDB). Hesaplı: Supabase Storage `vision` deposunda, sadece sahibi görebilir; cihazda önbelleği tutulur.
+- **Giriş:** Supabase Auth, e-posta + şifre (PKCE). Google isteğe bağlı.
+- **Adresler** `#/...` biçiminde: GitHub Pages'te sayfa yenilenince 404 olmasın diye.
+- **Proje renkleri** renk körlüğü testinden geçti; renk projeye bir kez atanır, öncelik sırası değişse de değişmez.
 
-## Varsayımlar (brief'te net olmayanlar)
+## Varsayımlar
 
-- **Gün 05:00'te döner.** Gece 03:00'te yaptıkların hâlâ "bugün" sayılır. 00:30 yatış hedefi de bugüne ait.
-- **Sayaç = planlanan blok süresi kadar odak.** Geç başlarsan blok tam süre sürer (13:25'te başlayan 90 dk'lık blok 14:55'te biter). Dağıldığın süre sayılmaz, blok o kadar uzar. Sebep: "plan saatine kadar" saymak, geç başlamayı ödüllendirirdi.
-- **"Molanın içindeyim"** cevabı sayacı durdurur ve "mola" kesintisi olarak kaydeder.
-- **"Hayır, dağıldım"** cevabı da sayacı durdurur (Dağıldım butonu gibi), kaynağı "kontrol" olarak kaydedilir.
-- **Araştırma süresi odak süresine sayılır** (iş parçası), ayrıca kaç kez yapıldığı ve 15 dk'yı aşıp aşmadığı kaydedilir. Araştırma sırasında kontrol sorusu gelmez, araştırma bitince gelir.
-- **Yeni gün varsayılan planla açılır** (13:00 Davetiye, 15:00 İçerik, 20:30 Alperen + Nexus). "Yarına kopyala" yaparsan yarın o planla açılır. Ayarlar'dan "Bugünün planını varsayılan yap" da var.
-- **Bitti tanımı** blok kaydederken zorunlu değil, **Başla'ya basarken zorunlu** (varsayılan planda boş geldiği için).
-- **Uygulama arka planda kalıp blok süresi geçerse** odak süresi blok süresiyle sınırlanır (şişirilmiş veri olmasın).
-- **Yatış saati ölçülmüyor,** sadece akşam kapanış saati kaydediliyor. Geçmiş'te "kapanış 01:40 · hedef 00:30" olarak görünür.
+- Gün 05:00'te döner (gece 03:00 hâlâ "bugün").
+- Sayaç = planlanan blok süresi kadar odak; dağıldığın süre sayılmaz, blok o kadar uzar. Arka planda kalıp süre geçerse odak blok süresiyle sınırlanır.
+- "Molanın içindeyim" ve "Hayır, dağıldım" sayacı durdurur.
+- Araştırma süresi odağa sayılır; araştırma sırasında kontrol sorusu gelmez.
+- Bitti tanımı Başla'da zorunlu, blok kaydederken değil.
+- **Verim** = odak süresi ÷ planlanan blok süresi. Gelecek günler verime ve geçmişe sayılmaz.
+- Yeni gün varsayılan planla açılır. Yeni kullanıcıda varsayılan plan, ilk kurulumda yazılan ilk 3 işten üretilir (10:00, 14:00, 20:00).
+- Hesap açılınca: sunucuda veri yoksa bu cihazdaki eski/hesapsız kayıtlar hesaba taşınır; varsa sunucudaki kullanılır.
+- Aynı günü iki cihazda aynı anda düzenlersen son kaydedilen kazanır (nadir durum).
 
 ---
 
-## Sonra (MVP bittikten sonra, sorarak)
+## Sonra
 
-- Verileri JSON olarak dışa / içe aktarma (yedek)
-- Claude'a yapıştırılacak "günlük rapor" metni (tek tuşla kopyala)
+- Verileri JSON olarak dışa / içe aktarma
+- Claude'a yapıştırılacak "günlük rapor" metni
 - Haftalık plan şablonları
-- Ana ekran widget'ı (PWA'da yok, Capacitor gerekir)
-- Capacitor ile native Android + uygulama kapalıyken çalan yerel bildirim
+- Ana ekran widget'ı ve uygulama kapalıyken çalan bildirim (Capacitor ile native uygulama)
+- Başkalarına açmadan önce: KVKK aydınlatma metni ve kullanım koşulları (hukukçuya danışılmalı), kendi alan adı, e-posta servisi (yukarıda)

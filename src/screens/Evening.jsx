@@ -46,12 +46,12 @@ export default function Evening({ open, onClose, onClosed }) {
         <textarea rows={3} value={f.done} placeholder="kısa, somut" onChange={set('done')} />
       </Field>
       <Field label="Yarının tek önceliği" hint="Yarın sabah ana ekranda 1 numaralı iş olarak görünür.">
-        <input value={f.tomorrow} placeholder="ör. davetiye sitesini yayına al" onChange={set('tomorrow')} />
+        <input value={f.tomorrow} placeholder="ör. ilk taslağı bitir" onChange={set('tomorrow')} />
       </Field>
       <Field label="Yatış hedefi">
         <input type="time" value={f.bedtime} onChange={set('bedtime')} />
       </Field>
-      <Glass variant="tint" tint="nexus" size="lg" className="wide" onClick={save}>
+      <Glass variant="tint" tint="c4" size="lg" className="wide" onClick={save}>
         Günü kapat
       </Glass>
     </Sheet>

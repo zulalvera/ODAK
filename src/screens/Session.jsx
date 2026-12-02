@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../lib/store.js';
-import { REASONS, reasonName, WARMUP_MS, RESEARCH_MS, projectById } from '../lib/constants.js';
+import { REASONS, reasonName, WARMUP_MS, RESEARCH_MS } from '../lib/constants.js';
+import { projectById, pvar, colorOf } from '../lib/projects.js';
 import { fmtTimer, fmtClock, fmtDelta, fmtDur, blockStart } from '../lib/time.js';
 import { useNow } from '../lib/stats.js';
 import * as E from '../lib/engine.js';
@@ -59,7 +60,7 @@ export default function Session({ onMinimize }) {
           </div>
         ) : null}
         <div className="session-btns">
-          <Glass variant="tint" tint={b.project} size="xl" className="wide" onClick={() => setReasonFor('button')}>
+          <Glass variant="tint" tint={colorOf(b.project)} size="xl" className="wide" onClick={() => setReasonFor('button')}>
             Dağıldım
           </Glass>
           {!r && (
@@ -79,7 +80,7 @@ export default function Session({ onMinimize }) {
           <span className="muted small">uzaktasın</span>
         </Ring>
         <p className="lead">Döndüğünde tek dokunuş.</p>
-        <Glass variant="tint" tint={b.project} size="xl" className="wide" onClick={E.comeBack}>
+        <Glass variant="tint" tint={colorOf(b.project)} size="xl" className="wide" onClick={E.comeBack}>
           Geri döndüm
         </Glass>
         <p className="muted small center">Kalan odak: {fmtTimer(E.remaining(s, now))}</p>
@@ -90,7 +91,7 @@ export default function Session({ onMinimize }) {
   }
 
   return (
-    <div className="session" style={{ '--c': `var(--p-${b.project})` }}>
+    <div className="session" style={{ '--c': pvar(b.project) }}>
       <div className="session-glow" />
       <header className="session-top">
         <div>
@@ -124,7 +125,7 @@ export default function Session({ onMinimize }) {
         <Overlay>
           <p className="eyebrow">5 dakika oldu</p>
           <h2 className="display">Devam mı?</h2>
-          <Glass variant="tint" tint={b.project} size="xl" className="wide" onClick={E.warmupContinue}>
+          <Glass variant="tint" tint={colorOf(b.project)} size="xl" className="wide" onClick={E.warmupContinue}>
             Devam
           </Glass>
           <Glass variant="ghost" className="wide" onClick={E.toReview}>Bırak</Glass>
@@ -136,7 +137,7 @@ export default function Session({ onMinimize }) {
         <Overlay>
           <p className="eyebrow">Kontrol · {fmtClock(s.pendingCheck.at)}</p>
           <h2 className="display">Şu an çalışıyor musun?</h2>
-          <Glass variant="tint" tint={b.project} size="xl" className="wide" onClick={() => E.answerCheck('yes')}>
+          <Glass variant="tint" tint={colorOf(b.project)} size="xl" className="wide" onClick={() => E.answerCheck('yes')}>
             Evet
           </Glass>
           <Glass className="wide" onClick={() => setReasonFor('check')}>Hayır, dağıldım</Glass>
@@ -150,7 +151,7 @@ export default function Session({ onMinimize }) {
           <p className="eyebrow">15 dakika doldu</p>
           <h2 className="display">Seç ve geç.</h2>
           <p className="muted center">Elindeki seçeneklerden birini seç. Mükemmeli sonra.</p>
-          <Glass variant="tint" tint={b.project} size="xl" className="wide" onClick={E.endResearch}>
+          <Glass variant="tint" tint={colorOf(b.project)} size="xl" className="wide" onClick={E.endResearch}>
             Seçtim, devam
           </Glass>
         </Overlay>
@@ -221,7 +222,7 @@ function Review({ b }) {
       )}
       <Glass
         variant="tint"
-        tint={b.project}
+        tint={colorOf(b.project)}
         size="lg"
         className="wide"
         disabled={!res || (res !== 'yes' && !note.trim())}

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useStore, update, ensureDay, copyPlanTo } from '../lib/store.js';
 import { dayKey, addDays, fmtDate, blockStart, blockEnd, fmtDur, fmtClock, fmtDelta, fmtTimer, hmToTs } from '../lib/time.js';
-import { useNow } from '../lib/stats.js';
-import { remaining } from '../lib/engine.js';
+import { useNow, dayStats } from '../lib/stats.js';
+import { remaining, isMine, takeOver } from '../lib/engine.js';
 import { Glass, Card, ProjectTag, Sheet, Icon } from '../components/ui.jsx';
 import BlockSheet from './BlockSheet.jsx';
 import { useStart } from './StartGate.jsx';
+import { pvar, colorOf } from '../lib/projects.js';
 
 const RESULT = { yes: 'Bitti', partial: 'Kısmen', no: 'Bitmedi' };
 
@@ -60,6 +61,8 @@ export default function Today({ onOpenSession, onEvening }) {
         <span className="clock">{fmtClock(now)}</span>
       </header>
 
+      <div className="cols">
+      <div className="col-a">
       <Morning day={day} dayKeyStr={key} />
 
       {sess && sess.key !== key && (
@@ -83,17 +86,21 @@ export default function Today({ onOpenSession, onEvening }) {
             <>
               <p className="hero-label">Bugün plan yok</p>
               <p className="muted">Bir blok ekle. 2-3 blok yeterli.</p>
-              <Glass variant="tint" tint="davetiye" onClick={() => setEdit('new')}>Blok ekle</Glass>
+              <Glass variant="tint" tint="c1" onClick={() => setEdit('new')}>Blok ekle</Glass>
             </>
           ) : (
             <>
               <p className="hero-label">{allDone ? 'Bugünün blokları bitti' : 'Sırada blok yok'}</p>
               <p className="muted">Günü kapat, yarının tek önceliğini yaz.</p>
-              <Glass variant="tint" tint="nexus" onClick={onEvening}>Günü kapat</Glass>
+              <Glass variant="tint" tint="c4" onClick={onEvening}>Günü kapat</Glass>
             </>
           )}
         </Card>
       )}
+      </div>
+
+      <div className="col-b">
+      <DayEfficiency k={key} day={day} sess={sess} now={now} />
 
       {rest.length > 0 && (
         <section className="list">
@@ -124,6 +131,8 @@ export default function Today({ onOpenSession, onEvening }) {
       </div>
 
       <Closing day={day} onEvening={onEvening} now={now} hasHero={!!hero} />
+      </div>
+      </div>
 
       <BlockSheet dayKeyStr={key} blockId={edit} onClose={() => setEdit(null)} />
       {gate}
@@ -132,7 +141,7 @@ export default function Today({ onOpenSession, onEvening }) {
         <p className="muted">Bugünün bloklarıyla değiştirilsin mi? Yarına ait kayıtlar (başlama, kesinti) varsa silinir.</p>
         <div className="row-btns">
           <Glass variant="ghost" onClick={() => setConfirmCopy(false)}>Vazgeç</Glass>
-          <Glass variant="tint" tint="davetiye" onClick={doCopy}>Değiştir</Glass>
+          <Glass variant="tint" tint="c1" onClick={doCopy}>Değiştir</Glass>
         </div>
       </Sheet>
 
@@ -170,7 +179,7 @@ function Morning({ day, dayKeyStr }) {
             <p className="hero-label">Günaydın</p>
             <p className="muted small">Kalktığın an bas. Saat kaydedilir.</p>
           </div>
-          <Glass variant="tint" tint="sosyal" onClick={() => update((d) => { d.days[dayKeyStr].wake = Date.now(); })}>
+          <Glass variant="tint" tint="c2" onClick={() => update((d) => { d.days[dayKeyStr].wake = Date.now(); })}>
             Kalktım
           </Glass>
         </div>
@@ -199,7 +208,7 @@ function Top1({ value, onChange }) {
   return (
     <label className="top1">
       <span className="eyebrow">Bugünün 1 numaralı işi</span>
-      <input value={value} placeholder="ör. davetiye sitesini yayına al" onChange={(e) => onChange(e.target.value)} />
+      <input value={value} placeholder="ör. ilk taslağı bitir" onChange={(e) => onChange(e.target.value)} />
     </label>
   );
 }
@@ -209,12 +218,14 @@ function Hero({ b, k, now, sess, busy, onStart, onOpen, onEdit }) {
   const e = blockEnd(k, b);
   const started = now >= s;
   let label;
-  if (sess) label = sess.phase === 'away' ? 'Duraklatıldı' : sess.phase === 'review' ? 'Değerlendirme bekliyor' : 'Devam ediyor';
+  const other = sess && !isMine(sess);
+  if (other) label = 'Başka cihazında sürüyor';
+  else if (sess) label = sess.phase === 'away' ? 'Duraklatıldı' : sess.phase === 'review' ? 'Değerlendirme bekliyor' : 'Devam ediyor';
   else if (started) label = now - s < 60000 ? 'Şimdi' : `Şimdi · ${fmtDur(now - s)} geçti`;
   else label = `Sıradaki · ${fmtDur(s - now)} sonra`;
 
   return (
-    <Card className="hero" style={{ '--c': `var(--p-${b.project})` }}>
+    <Card className="hero" style={{ '--c': pvar(b.project) }}>
       <div className="hero-glow" />
       <div className="hero-top">
         <span className="hero-label">{label}</span>
@@ -230,12 +241,17 @@ function Hero({ b, k, now, sess, busy, onStart, onOpen, onEdit }) {
         {b.done || 'Henüz yazılmadı. Başlamadan önce yazacaksın.'}
       </p>
       {sess ? (
-        <Glass variant="tint" tint={b.project} size="xl" className="wide" onClick={onOpen}>
-          {sess.phase === 'focus' || sess.phase === 'warmup' ? `${fmtTimer(remaining(sess, now))} kaldı · Aç` : 'Aç'}
-        </Glass>
+        <>
+          <Glass variant="tint" tint={colorOf(b.project)} size="xl" className="wide" onClick={() => { if (other) takeOver(); onOpen(); }}>
+            {other ? 'Bu cihazda devam et' : sess.phase === 'focus' || sess.phase === 'warmup' ? `${fmtTimer(remaining(sess, now))} kaldı · Aç` : 'Aç'}
+          </Glass>
+          {other && (sess.phase === 'focus' || sess.phase === 'warmup') && (
+            <p className="muted small center">{fmtTimer(remaining(sess, now))} kaldı · uyarılar o cihazda çalıyor</p>
+          )}
+        </>
       ) : (
         <>
-          <Glass variant="tint" tint={b.project} size="xl" className="wide start-btn" disabled={busy} onClick={onStart}>
+          <Glass variant="tint" tint={colorOf(b.project)} size="xl" className="wide start-btn" disabled={busy} onClick={onStart}>
             {started ? 'Başla' : 'Erken başla'}
           </Glass>
           {started && <p className="muted small center">Plan {b.start} · şu an {fmtDelta(now - s)}</p>}
@@ -254,7 +270,7 @@ function Row({ b, k, now, canStart, onStart, onEdit }) {
   return (
     <div className={`row ${b.status === 'done' ? 'is-done' : ''}`}>
       <button className="row-main" onClick={onEdit}>
-        <span className="row-dot" style={{ '--c': `var(--p-${b.project})` }} />
+        <span className="row-dot" style={{ '--c': pvar(b.project) }} />
         <span className="row-time mono">{b.start}</span>
         <span className="row-title">{b.title || 'Adsız blok'}</span>
         {status}
@@ -289,9 +305,30 @@ function Closing({ day, onEvening, now, hasHero }) {
   const late = new Date(now).getHours() >= 21 || new Date(now).getHours() < 5;
   return (
     <div className="closing">
-      <Glass variant={late ? 'tint' : 'ghost'} tint="nexus" className="wide" onClick={onEvening}>
+      <Glass variant={late ? 'tint' : 'ghost'} tint="c4" className="wide" onClick={onEvening}>
         <Icon name="moon" size={18} /> Günü kapat
       </Glass>
     </div>
+  );
+}
+
+// Bugünün verimi: odak süresi / planlanan blok süresi
+function DayEfficiency({ k, day, sess, now }) {
+  const st = dayStats(k, day, sess, now);
+  if (!st.plannedMs) return null;
+  const pct = Math.round((st.efficiency || 0) * 100);
+  return (
+    <Card className="eff">
+      <div className="eff-top">
+        <span className="eyebrow">Bugünün verimi</span>
+        <span className="eff-pct mono">%{pct}</span>
+      </div>
+      <div className="eff-track" role="img" aria-label={`Planlanan ${fmtDur(st.plannedMs)}, odak ${fmtDur(st.focus)}`}>
+        <span className="eff-fill" style={{ width: `${Math.min(100, pct)}%` }} />
+      </div>
+      <p className="muted small">
+        {fmtDur(st.focus)} odak / {fmtDur(st.plannedMs)} planlı · {st.interruptions} kesinti
+      </p>
+    </Card>
   );
 }

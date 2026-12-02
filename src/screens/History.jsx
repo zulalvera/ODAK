@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../lib/store.js';
-import { PROJECTS, REASONS, reasonName, projectById } from '../lib/constants.js';
+import { REASONS, reasonName } from '../lib/constants.js';
+import { allProjects, projectById, pvar } from '../lib/projects.js';
 import { dayKey, addDays, weekStart, fmtWeekday, fmtShortDate, fmtDate, fmtClock, fmtDur, fmtDelta, minuteOfDay, fmtMinute } from '../lib/time.js';
 import { dayStats, useNow } from '../lib/stats.js';
 import { Card, Icon } from '../components/ui.jsx';
@@ -14,7 +15,8 @@ export default function History() {
   const today = dayKey(now);
   const ws = addDays(weekStart(today), offset * 7);
   const keys = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
-  const stats = keys.map((k) => ({ k, s: st.days[k] ? dayStats(k, st.days[k], st.session, now) : null }));
+  // Henüz gelmemiş günler geçmişe sayılmaz
+  const stats = keys.map((k) => ({ k, s: st.days[k] && k <= today ? dayStats(k, st.days[k], st.session, now) : null }));
   const withData = stats.filter((x) => x.s);
 
   const total = withData.reduce((a, { s }) => a + s.focus, 0);
@@ -23,10 +25,11 @@ export default function History() {
   const firsts = withData.filter(({ s }) => s.firstStart).map(({ s }) => minuteOfDay(s.firstStart));
   const avgFirst = firsts.length ? firsts.reduce((a, b) => a + b, 0) / firsts.length : null;
 
-  const byProject = Object.fromEntries(PROJECTS.map((p) => [p.id, 0]));
+  const projects = allProjects(st);
+  const byProject = Object.fromEntries(projects.map((p) => [p.id, 0]));
   const byReason = Object.fromEntries(REASONS.map((r) => [r.id, 0]));
   for (const { s } of withData) {
-    for (const p in s.byProject) byProject[p] += s.byProject[p];
+    for (const p in s.byProject) byProject[p in byProject ? p : 'diger'] += s.byProject[p];
     for (const r in s.byReason) byReason[r] += s.byReason[r];
   }
 
@@ -54,9 +57,15 @@ export default function History() {
         <Tile value={avgFirst != null ? fmtMinute(avgFirst) : '–'} label="ort. ilk başlangıç" />
       </div>
 
+      <div className="hist-grid">
+      <Card className="span-2">
+        <h3 className="chart-title">Günlük verim</h3>
+        <EfficiencyChart stats={stats} today={today} />
+      </Card>
+
       <Card>
         <h3 className="chart-title">Öncelik sırası ve gerçek süre</h3>
-        <PriorityChart byProject={byProject} total={total} />
+        <PriorityChart projects={projects} byProject={byProject} total={total} />
       </Card>
 
       <Card>
@@ -68,6 +77,7 @@ export default function History() {
         <h3 className="chart-title">Kesinti sebepleri</h3>
         <ReasonChart byReason={byReason} />
       </Card>
+      </div>
 
       <h3 className="section-title">Günler</h3>
       {withData.length === 0 && <p className="muted">Bu hafta kayıt yok.</p>}
@@ -88,15 +98,16 @@ function Tile({ value, label }) {
 }
 
 // En önemli içgörü: öncelik sırası ile zamanın gerçekte nereye gittiği
-function PriorityChart({ byProject, total }) {
+function PriorityChart({ projects, byProject, total }) {
   const max = Math.max(...Object.values(byProject), 1);
-  const ranked = PROJECTS.map((p, i) => ({ ...p, rank: i + 1, ms: byProject[p.id] }));
+  const ranked = projects.map((p, i) => ({ ...p, rank: i + 1, ms: byProject[p.id] || 0 }));
   const top = [...ranked].sort((a, b) => b.ms - a.ms)[0];
   const pct = (ms) => (total ? Math.round((ms / total) * 100) : 0);
   let insight;
   if (!total) insight = 'Bu hafta odak kaydı yok.';
-  else if (top.rank === 1) insight = `En çok süre 1. önceliğe gitti: ${top.name}, %${pct(top.ms)}.`;
-  else insight = `En çok süre ${top.name}'e gitti (${top.rank}. öncelik, %${pct(top.ms)}). 1. öncelik ${ranked[0].name}: %${pct(ranked[0].ms)}.`;
+  else if (top.rank === 1 && top.id !== 'diger') insight = `En çok süre 1. önceliğe gitti: ${top.name}, %${pct(top.ms)}.`;
+  else
+    insight = `En çok süre: ${top.name}${top.id === 'diger' ? '' : ` (${top.rank}. öncelik)`}, %${pct(top.ms)}. 1. öncelik ${ranked[0].name}: %${pct(ranked[0].ms)}.`;
   return (
     <>
       <p className="insight">{insight}</p>
@@ -105,12 +116,53 @@ function PriorityChart({ byProject, total }) {
           <div className="hbar" key={p.id} title={`${p.rank}. ${p.name}: ${fmtDur(p.ms)} (%${pct(p.ms)})`}>
             <span className="hbar-label"><b className="mono">{p.rank}</b> {p.name}</span>
             <span className="hbar-track">
-              <span className="hbar-fill" style={{ width: `${(p.ms / max) * 100}%`, background: `var(--p-${p.id})` }} />
+              <span className="hbar-fill" style={{ width: `${(p.ms / max) * 100}%`, background: `var(--p-${p.color})` }} />
             </span>
             <span className="hbar-val mono">{p.ms ? `${fmtDur(p.ms)} · %${pct(p.ms)}` : '–'}</span>
           </div>
         ))}
       </div>
+    </>
+  );
+}
+
+// Her gün: planlanan blok süresi (açık iz) ve gerçek odak süresi (dolu çubuk). Verim = odak / plan.
+function EfficiencyChart({ stats, today }) {
+  const [sel, setSel] = useState(null);
+  const rows = stats.map(({ k, s }) => ({ k, plan: s?.plannedMs || 0, focus: s?.focus || 0, eff: s?.efficiency ?? null }));
+  const max = Math.max(...rows.map((r) => Math.max(r.plan, r.focus)), 60 * 60e3);
+  const withPlan = rows.filter((r) => r.plan);
+  const avg = withPlan.length ? withPlan.reduce((a, r) => a + Math.min(r.focus / r.plan, 1.5), 0) / withPlan.length : null;
+  const s = sel != null ? rows[sel] : null;
+  return (
+    <>
+      <div className="legend">
+        <span><i className="lg-plan" /> planlanan</span>
+        <span><i className="lg-focus" /> odak</span>
+        {avg != null && <span className="muted">haftalık ortalama %{Math.round(avg * 100)}</span>}
+      </div>
+      <div className="effbars" role="img" aria-label="Günlük verim: planlanan ve gerçek odak süresi">
+        {rows.map((r, i) => (
+          <button
+            key={r.k}
+            className={`effbar ${sel === i ? 'on' : ''} ${r.k === today ? 'today' : ''}`}
+            onClick={() => setSel(sel === i ? null : i)}
+            title={`${fmtDate(r.k)}: ${fmtDur(r.focus)} odak / ${fmtDur(r.plan)} plan`}
+          >
+            <span className="effbar-pct mono">{r.eff != null ? `%${Math.round(r.eff * 100)}` : '–'}</span>
+            <span className="effbar-plot">
+              <span className="effbar-plan" style={{ height: `${(r.plan / max) * 100}%` }} />
+              <span className="effbar-focus" style={{ height: `${(r.focus / max) * 100}%` }} />
+            </span>
+            <span className="effbar-day">{fmtWeekday(r.k)}</span>
+          </button>
+        ))}
+      </div>
+      <p className="muted small chart-note">
+        {s
+          ? `${fmtDate(s.k)} · ${fmtDur(s.focus)} odak / ${fmtDur(s.plan)} plan${s.eff != null ? ` · verim %${Math.round(s.eff * 100)}` : ''}`
+          : 'Verim = odak süresi ÷ planlanan blok süresi. Bir güne dokun.'}
+      </p>
     </>
   );
 }
@@ -224,7 +276,7 @@ function DayCard({ k, s, day, isToday }) {
         <div className="daycard-body">
           {day.blocks.map((b) => (
             <div className="hist-block" key={b.id}>
-              <span className="row-dot" style={{ '--c': `var(--p-${b.project})` }} />
+              <span className="row-dot" style={{ '--c': pvar(b.project) }} />
               <div>
                 <p>
                   <span className="mono">{b.start}–{b.end}</span> {b.title}{' '}

@@ -1,6 +1,6 @@
 // Blok oturumu: ısınma → odak → (dağıldım / araştırma / kontrol) → değerlendirme.
 // Süreler zaman damgalarıyla tutulur; uygulama kapanıp açılsa da doğru hesaplanır.
-import { update, getState } from './store.js';
+import { update, getState, DEVICE_ID } from './store.js';
 import { blockDurationMs } from './time.js';
 import { WARMUP_MS, RESEARCH_MS } from './constants.js';
 
@@ -34,6 +34,7 @@ export function startBlock(key, blockId) {
       pendingCheck: null,
       research: null, // { start, alerted }
       awayReason: null,
+      device: DEVICE_ID, // blok bu cihazda yürüyor: uyarılar burada çalar
     };
   });
 }
@@ -154,10 +155,18 @@ export function submitReview(result, missing) {
   });
 }
 
+// Başka cihazda başlamış bloğu bu cihaza al
+export function takeOver() {
+  update((d) => {
+    if (d.session) d.session.device = DEVICE_ID;
+  });
+}
+export const isMine = (s) => !!s && (!s.device || s.device === DEVICE_ID);
+
 // Saniyede bir çağrılır. Zamanı gelen olayı uygular ve hangi uyarının çalınacağını döndürür.
 export function tick() {
-  const s = getState().session;
-  if (!s) return null;
+  const s = getState()?.session;
+  if (!s || !isMine(s)) return null;
   const now = Date.now();
   if (s.phase === 'warmup' && !s.warmAsk && now - s.phaseStart >= WARMUP_MS) {
     update((d) => { d.session.warmAsk = true; });

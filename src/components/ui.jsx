@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { projectById } from '../lib/constants.js';
+import { projectById } from '../lib/projects.js';
 
 // Liquid glass buton: buzlu cam + üst parlama + dokunulan yerde ışık + basınca yaylanma.
 // variant: 'glass' (şeffaf) | 'tint' (proje renginde cam) | 'ghost' (sadece yazı)
@@ -38,7 +38,7 @@ export function Card({ className = '', children, ...rest }) {
 export function ProjectTag({ id }) {
   const p = projectById(id);
   return (
-    <span className="ptag" style={{ '--c': `var(--p-${p.id})` }}>
+    <span className="ptag" style={{ '--c': `var(--p-${p.color})` }}>
       <i />
       {p.name}
     </span>
@@ -88,7 +88,7 @@ export function Chips({ options, value, onChange, colorKey }) {
           role="radio"
           aria-checked={value === o.id}
           className={`chip ${value === o.id ? 'on' : ''}`}
-          style={colorKey ? { '--c': `var(--p-${o.id})` } : undefined}
+          style={colorKey ? { '--c': `var(--p-${o.color})` } : undefined}
           onClick={() => onChange(o.id)}
         >
           {colorKey && <i />}
@@ -112,6 +112,16 @@ const PATHS = {
   check: 'M5 12.5l4.5 4.5L19 7.5',
   min: 'M6 15l6-6 6 6',
   alarm: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2M4 4 2 6M20 4l2 2',
+  plan: 'M4 5h16v15H4zM4 10h16M10 10v10',
+  vision: 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z',
+  left: 'M15 6l-6 6 6 6',
+  right: 'M9 6l6 6-6 6',
+  trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
+  image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.5h.01',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+  out: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
+  sync: 'M20 8a8 8 0 0 0-14.5-2M4 4v4h4M4 16a8 8 0 0 0 14.5 2M20 20v-4h-4',
+  arrow: 'M5 12h14M13 6l6 6-6 6',
 };
 
 export function Icon({ name, size = 20, stroke = 1.8 }) {

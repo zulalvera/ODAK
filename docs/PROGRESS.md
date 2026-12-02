@@ -1,22 +1,26 @@
 # Odak · ilerleme
 
-## 2026-12-02 · MVP yazıldı (yerelde)
+## 2026-12-02 · v1 MVP (yayında)
+Brief'teki A–G'nin hepsi. https://zulalvera.github.io/ODAK/ (repo zulalvera/ODAK, Pages = GitHub Actions, her push otomatik yayınlar).
 
-Yapıldı (brief'teki A–G'nin hepsi):
-- Bugün ekranı, blok ekle/düzenle/sil, yarına kopyala, alarm listesi
-- Başla → bitti tanımı zorunlu → ilk 5 dk → "Devam mı?" → odak sayacı (Wake Lock)
-- Dağıldım (5 sebep) / Geri döndüm, araştırma 15 dk + "Seç ve geç"
-- 20-35 dk'da bir kontrol (ses + titreşim + tam ekran, arka plandaysa bildirim)
-- Blok sonu Evet/Kısmen/Hayır + eksik notu
-- Sabah: Kalktım + 1 numaralı iş; Akşam kapanışı + "Ekranı kapat"
-- Geçmiş: haftalık özet, öncelik vs gerçek süre, kalkış → ilk iş grafiği, kesinti sebepleri, gün detayı
-- Açık/koyu/otomatik tema, PWA (offline), ikonlar
-- Bilgisayarda telefon boyutunda uçtan uca test edildi (sahte saatle 5 dk, araştırma, kontrol, kesinti, blok sonu, akşam), konsol hatası yok
+## 2026-12-02 · v2: çok kullanıcılı ürün
+Zülal'in kararları: başkaları da kullanacak · giriş Supabase · vision board = görsel + yazı + proje bağlantısı.
+
+Yapıldı:
+- Tanıtım sayfası (#/), giriş/kayıt/şifre sıfırlama (#/giris), ilk kurulum (öncelikler → varsayılan plan)
+- Hesapsız mod (cihazda) + hesaplı mod (Supabase eşitleme, docs tablosu, RLS) + hesap silme
+- Kullanıcıya özel projeler (en fazla 4 + Diğer), Ayarlar'da düzenleme
+- Planla: Gün / Hafta (hedefler, boş günleri doldur) / Ay (ısı takvimi, hedefler)
+- Vision board (görsel küçültme, IndexedDB / Supabase Storage, projeye bağlı aylık odak)
+- Günlük verim: Bugün kartı + Geçmiş'te gün gün grafik
+- Bilgisayar düzeni: yan menü, iki sütun, ortada pencere olarak alt sayfalar
+- Eski v1 kayıtları otomatik taşınıyor (Davetiye/Sosyal/Alperen/Nexus projeleriyle)
+- Telefon + bilgisayar boyutunda uçtan uca test, konsol hatası yok (hesapsız mod)
 
 Bekleyen:
-- [x] Kod github.com/zulalvera/ODAK reposuna gönderildi (2026-12-02)
-- [x] Yayında: https://zulalvera.github.io/ODAK/ (repo public, Pages = GitHub Actions; her push otomatik yayınlar)
-- [ ] Telefonda (Android, Chrome) kurulum ve kabul kriterleri testi
-- [ ] Gerçek kullanımdan sonra düzeltmeler
+- [ ] Zülal: Supabase projesi + schema.sql + URL ayarları, URL + publishable key'i gönder
+- [ ] .env.production yaz, yayınla, hesaplı modu iki cihazda test et (eşitleme, görsel, hesap silme)
+- [ ] Başkalarına açmadan önce: Resend SMTP (alan adı gerekir), KVKK metni
+- [ ] Telefonda kabul testi
 
 Sonra listesi README'nin sonunda.

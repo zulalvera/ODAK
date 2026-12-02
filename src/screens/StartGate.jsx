@@ -43,12 +43,12 @@ export function useStart(key) {
         <input
           autoFocus
           value={text}
-          placeholder="ör. 1 davetiye export edildi"
+          placeholder="ör. 1 tasarım export edildi"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && confirm()}
         />
       </Field>
-      <Glass variant="tint" tint="davetiye" size="lg" className="wide" disabled={!text.trim()} onClick={confirm}>
+      <Glass variant="tint" tint="c1" size="lg" className="wide" disabled={!text.trim()} onClick={confirm}>
         Kaydet ve başla
       </Glass>
     </Sheet>

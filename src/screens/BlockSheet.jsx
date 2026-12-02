@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useStore, update, makeBlock, sortBlocks } from '../lib/store.js';
-import { PROJECTS } from '../lib/constants.js';
+import { useStore, update, makeBlock, sortBlocks, emptyDay } from '../lib/store.js';
+import { allProjects, colorOf } from '../lib/projects.js';
 import { blockDurationMs, fmtDur } from '../lib/time.js';
 import { Glass, Sheet, Field, Chips } from '../components/ui.jsx';
 
@@ -17,7 +17,7 @@ export default function BlockSheet({ dayKeyStr, blockId, onClose }) {
     if (existing) setF({ title: existing.title, start: existing.start, end: existing.end, project: existing.project, done: existing.done });
     else {
       const last = day?.blocks[day.blocks.length - 1];
-      setF({ title: '', start: last ? last.end : '13:00', end: '', project: 'davetiye', done: '' });
+      setF({ title: '', start: last ? last.end : '13:00', end: '', project: st.projects[0]?.id || 'diger', done: '' });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blockId]);
@@ -31,6 +31,7 @@ export default function BlockSheet({ dayKeyStr, blockId, onClose }) {
   const save = () => {
     if (!valid) return;
     update((d) => {
+      d.days[dayKeyStr] ||= emptyDay();
       const blocks = d.days[dayKeyStr].blocks;
       const data = { ...f, title: f.title.trim(), done: f.done.trim() };
       if (existing) Object.assign(blocks.find((b) => b.id === blockId), data);
@@ -51,7 +52,7 @@ export default function BlockSheet({ dayKeyStr, blockId, onClose }) {
   return (
     <Sheet open onClose={onClose} title={existing ? 'Bloğu düzenle' : 'Yeni blok'} tall>
       <Field label="Başlık">
-        <input value={f.title} placeholder="ör. Davetiye" onChange={set('title')} />
+        <input value={f.title} placeholder="ör. Tasarım" onChange={set('title')} />
       </Field>
       <div className="two">
         <Field label="Başlangıç">
@@ -62,10 +63,10 @@ export default function BlockSheet({ dayKeyStr, blockId, onClose }) {
         </Field>
       </div>
       <Field label="Proje" group>
-        <Chips options={PROJECTS} value={f.project} onChange={set('project')} colorKey />
+        <Chips options={allProjects(st)} value={f.project} onChange={set('project')} colorKey />
       </Field>
       <Field label="Bitti sayılır eğer" hint="Ölçülebilir bir sonuç yaz. Başlamadan önce zorunlu.">
-        <textarea rows={2} value={f.done} placeholder="ör. 1 davetiye export edildi" onChange={set('done')} />
+        <textarea rows={2} value={f.done} placeholder="ör. 1 tasarım export edildi" onChange={set('done')} />
       </Field>
       {isActive && <p className="muted small">Bu blok şu an devam ediyor. Süre değişikliği sonraki başlatmada geçerli olur.</p>}
       <div className="row-btns">
@@ -74,7 +75,7 @@ export default function BlockSheet({ dayKeyStr, blockId, onClose }) {
             {confirmDel ? 'Emin misin? Sil' : 'Sil'}
           </Glass>
         )}
-        <Glass variant="tint" tint={f.project} size="lg" className="grow" disabled={!valid} onClick={save}>
+        <Glass variant="tint" tint={colorOf(f.project)} size="lg" className="grow" disabled={!valid} onClick={save}>
           Kaydet
         </Glass>
       </div>

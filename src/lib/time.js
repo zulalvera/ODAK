@@ -84,3 +84,23 @@ export function minuteOfDay(ts) {
   return m;
 }
 export const fmtMinute = (m) => `${pad(Math.floor(m / 60) % 24)}:${pad(Math.round(m % 60))}`;
+
+// Plan anahtarları
+export const weekKeyOf = (key) => 'w:' + weekStart(key);
+export const monthOf = (key) => key.slice(0, 7); // "2026-12"
+export const monthKeyOf = (key) => 'm:' + monthOf(key);
+export function addMonths(month, n) {
+  const [y, m] = month.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+}
+export function monthDays(month) {
+  const [y, m] = month.split('-').map(Number);
+  const n = new Date(y, m, 0).getDate();
+  return Array.from({ length: n }, (_, i) => `${month}-${pad(i + 1)}`);
+}
+const monthFmt = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric' });
+export const fmtMonth = (month) => {
+  const [y, m] = month.split('-').map(Number);
+  return monthFmt.format(new Date(y, m - 1, 1));
+};

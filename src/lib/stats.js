@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { blockStart } from './time.js';
 import { elapsed } from './engine.js';
-import { PROJECTS, REASONS } from './constants.js';
+import { REASONS } from './constants.js';
+import { blockDurationMs } from './time.js';
 
 // Ekranı belirli aralıklarla yenilemek için "şimdi"
 export function useNow(ms = 1000) {
@@ -28,7 +29,7 @@ export function dayStats(key, day, session, now = Date.now()) {
   const blocks = day?.blocks || [];
   const started = blocks.filter((b) => b.actualStart);
   const firstBlock = started.reduce((a, b) => (!a || b.actualStart < a.actualStart ? b : a), null);
-  const byProject = Object.fromEntries(PROJECTS.map((p) => [p.id, 0]));
+  const byProject = {};
   const byReason = Object.fromEntries(REASONS.map((r) => [r.id, 0]));
   let focus = 0;
   let interruptions = 0;
@@ -49,6 +50,7 @@ export function dayStats(key, day, session, now = Date.now()) {
     research += b.research.length;
     researchOver += b.research.filter((r) => r.overran).length;
   }
+  const plannedMs = blocks.reduce((a, b) => a + blockDurationMs(b), 0);
   const results = { yes: 0, partial: 0, no: 0 };
   for (const b of blocks) if (b.result) results[b.result]++;
   return {
@@ -56,6 +58,9 @@ export function dayStats(key, day, session, now = Date.now()) {
     firstStart: firstBlock?.actualStart || null,
     firstDelay: firstBlock ? firstBlock.actualStart - blockStart(key, firstBlock) : null,
     planned: blocks.length,
+    plannedMs,
+    // verim = odak süresi / planlanan blok süresi
+    efficiency: plannedMs ? focus / plannedMs : null,
     startedCount: started.length,
     results,
     focus,

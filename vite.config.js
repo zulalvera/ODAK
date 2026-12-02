@@ -19,7 +19,7 @@ export default defineConfig({
         description: 'Günde 2-3 odak bloğunu başlatıp bitirmek için.',
         lang: 'tr',
         dir: 'ltr',
-        start_url: base,
+        start_url: base + '#/app/bugun',
         scope: base,
         display: 'standalone',
         orientation: 'portrait',
